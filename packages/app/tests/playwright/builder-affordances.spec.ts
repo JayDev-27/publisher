@@ -106,12 +106,7 @@ test.describe("builder affordances", () => {
          serverFixture("dashboards-test"),
          "dashboards-test",
          {},
-         [
-            "dashboards",
-            "brands.malloynb",
-            "orders-since.malloynb",
-            "orders-start.malloynb",
-         ],
+         ["dashboards"],
       );
       await page.goto(`/${pe.env}/${pe.pkg}`);
       await expect(page.getByText("No reports yet")).toBeVisible({
