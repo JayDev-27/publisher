@@ -127,12 +127,11 @@ export interface QueryTransportOptions {
    /** The surface a cancelled query is counted under (publisher_query_cancelled_total); `model` when absent. */
    surface?: "model" | "mcp";
    /**
-    * Refuse a notebook as no queryable model, and refuse a missing model
-    * while resolving, before the answering version is recorded (MCP).
-    * Without it a notebook is queried as resolved and a missing model is
-    * refused after the version is recorded (REST).
+    * Refuse a missing model while resolving, before the answering version
+    * is recorded (MCP). Without it a missing model is refused after the
+    * version is recorded (REST).
     */
-   refuseNotebook?: boolean;
+   refuseMissingModel?: boolean;
    /**
     * Compile the model while resolving, so a compile error is a setup
     * refusal rather than a failure partway through the query (MCP).
@@ -158,7 +157,7 @@ export type QueryResolutionOptions = Pick<
    QueryTransportOptions,
    | "resolveModel"
    | "modelNotFound"
-   | "refuseNotebook"
+   | "refuseMissingModel"
    | "eagerCompile"
    | "onSetupError"
 >;
@@ -181,7 +180,7 @@ export async function resolveQueryTarget(
       throw error;
    }
    const { model } = resolved;
-   if (options.refuseNotebook && (!model || model.getType() === "notebook")) {
+   if (options.refuseMissingModel && !model) {
       throw options.modelNotFound(command);
    }
    // A file off the surface answers the query route's 404 whether or not it
@@ -196,12 +195,8 @@ export async function resolveQueryTarget(
          // Surface a compilation error here rather than mid-query: the error
          // `getModel()` throws, without building and serializing the compiled
          // model it returns on success (a whole-modelDef walk per query).
-         if (model.getType() === "model") {
-            const compilationError = model.getCompilationError();
-            if (compilationError) throw compilationError;
-         } else {
-            await model.getModel();
-         }
+         const compilationError = model.getCompilationError();
+         if (compilationError) throw compilationError;
       } catch (error) {
          options.onSetupError?.(error);
          throw error;
